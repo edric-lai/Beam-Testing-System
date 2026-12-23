@@ -1,9 +1,10 @@
-"""Tests for point loads and static equilibrium."""
+"""Tests for point loads and static equilibrium"""
 import pytest
 
 from beam_testing.mechanics.beam import RectangularBeam
 from beam_testing.mechanics.load import PointLoad
 from beam_testing.mechanics.statics import calculate_support_reactions
+
 
 @pytest.mark.parametrize(
     "force,position,expected_a,expected_b",
@@ -18,7 +19,7 @@ def test_support_reactions(force, position, expected_a, expected_b):
     reactions = calculate_support_reactions(
         beam, PointLoad(force, position)
     )
-    
+
     assert reactions.a_n == pytest.approx(expected_a)
     assert reactions.b_n == pytest.approx(expected_b)
     assert reactions.a_n + reactions.b_n == pytest.approx(force)

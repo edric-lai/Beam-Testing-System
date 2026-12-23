@@ -14,7 +14,7 @@ def calculate_support_reactions(
         beam: RectangularBeam,
         load: PointLoad,
 ) -> SupportReactions:
-    """Calculate support reactions for a singular interior point load"""
+    """Calculate support reactions for a single interior point load"""
     span = beam.span_m
     position = load.position_m
 

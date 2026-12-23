@@ -1,15 +1,18 @@
-"""Tests for rectangular beam properties and validation."""
+"""Tests for rectangular beam properties and validation"""
 import pytest
 
 from beam_testing.mechanics.beam import RectangularBeam
+
 
 def test_second_moment_of_area():
     beam = RectangularBeam(0.4, 0.02, 0.03, 10e9)
     assert beam.second_moment_m4 == pytest.approx(4.5e-8)
 
+
 def test_flexural_rigidity():
     beam = RectangularBeam(0.4, 0.02, 0.03, 10e9)
     assert beam.flexural_rigidity_nm2 == pytest.approx(450.0)
+
 
 @pytest.mark.parametrize(
     "field",
@@ -28,6 +31,6 @@ def test_invalid_beam_properties(field, invalid_value):
     }
 
     properties[field] = invalid_value
-
+    
     with pytest.raises(ValueError, match=field):
         RectangularBeam(**properties)
