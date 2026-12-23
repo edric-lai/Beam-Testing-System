@@ -142,3 +142,61 @@ class BeamSolution:
         return abs(
             self.deflection_m(self.maximum_deflection_position_m)
         )
+
+    def bending_stress_pa(self, x_m: float, y_m: float) -> float:
+        """Signed bending stress at (x, y), in pascals.
+
+        Computed via the Euler-Bernoulli flexure formula: sigma = -M(x) * y/I
+        y is measured vertically from the neutral axis (positive upward).
+        Positive stress represents tension; negative stress compression.
+        """
+        half_height = self.beam.height_m / 2
+
+        if not math.isfinite(y_m) or not -half_height <= y_m <= half_height:
+            raise ValueError(
+                "y_m must be finite and within the beam cross-section."
+            )
+
+        moment = self.bending_moment_nm(x_m)
+        return -moment * y_m / self.beam.second_moment_m4
+
+    @property
+    def maximum_bending_stress_pa(self) -> float:
+        """Maximum normal bending stress magnitude |sigma_max|, in pascals.
+        
+        Occurs at the point load position (x = a) and the outer fibres
+        (y = +/- h/2) of the rectangular cross-section.
+        """
+        return abs(
+            self.bending_stress_pa(
+                self.load.position_m, self.beam.height_m / 2
+            )
+        )
+
+    def bending_strain(self, x_m: float, y_m: float) -> float:
+        """Signed, dimensionless longitudinal strain from bending.
+        
+        Computed via uniaxial Hooke's law: epsilon = sigma(x,y) / E
+        Positive values indicate tensile elongation; negative values
+        indicate compressive shortening.
+        """
+        return self.bending_stress_pa(
+            x_m, y_m
+        ) / self.beam.youngs_modulus_pa
+
+    @property
+    def load_point_compliance_m_per_n(self) -> float:
+        """Downward deflection per newton at the load position"""
+        L = self.beam.span_m
+        a = self.load.position_m
+        b = L - a
+        EI = self.beam.flexural_rigidity_nm2
+
+        # uses analytical compliance (independent of force)
+        # to avoid division by zero when P = 0
+        return (a * b)**2 / (3 * EI * L)
+
+    @property
+    def load_point_stiffness_n_per_m(self) -> float:
+        """Applied force per metre of downward load-point deflection"""
+        return 1 / self.load_point_compliance_m_per_n
