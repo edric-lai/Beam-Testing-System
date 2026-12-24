@@ -3,6 +3,7 @@ import csv
 import math
 from collections.abc import Iterable
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from .setup_csv import BeamSetup
 
@@ -63,7 +64,7 @@ def write_theoretical_summary_csv(
 
     Summarize and validate all setups before creating directories or opening
     the destination file. Create missing parent directories and overwrite any
-    existing file at ``path``.
+    existing file at ``path`` only after writing succeeds.
     """
     path = Path(path)
     rows = [summarize_setup(setup) for setup in setups]
@@ -72,8 +73,27 @@ def write_theoretical_summary_csv(
         raise ValueError("At least one beam setup is required.")
     
     path.parent.mkdir(parents=True, exist_ok=True)
+
+    # write in the destination directory so the replacement is on the same filesystem
+    temp_path: Path | None = None
     
-    with path.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
+    try:
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=path.parent,
+            prefix=".beam-summary-",
+            suffix=".tmp",
+            delete=False,
+        ) as file:
+            temp_path = Path(file.name)
+            writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+
+        # close the temporary file before replacing the destination on Windows
+        temp_path.replace(path)
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)

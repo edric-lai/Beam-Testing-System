@@ -9,6 +9,9 @@ description = "Embedded beam testing and experimental analysis system"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+beam-testing = "beam_testing.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest"]
 

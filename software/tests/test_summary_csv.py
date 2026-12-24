@@ -144,3 +144,37 @@ def test_non_finite_summary_preserves_existing_file(tmp_path, setups):
         write_theoretical_summary_csv(path, [setups[0], extreme])
     
     assert path.read_bytes() == original
+
+
+def test_failed_replacement_preserves_existing_file(tmp_path, setups, monkeypatch):
+    path = tmp_path / "summary.csv"
+    write_theoretical_summary_csv(path, setups)
+    original = path.read_bytes()
+
+    def fail_replace(self, target):
+        raise PermissionError("Destination is locked.")
+    
+    monkeypatch.setattr(type(path), "replace", fail_replace)
+
+    with pytest.raises(PermissionError, match="Destination is locked"):
+        write_theoretical_summary_csv(path, setups[:1])
+    
+    assert path.read_bytes() == original
+    assert not list(tmp_path.glob(".beam-summary-*.tmp"))
+
+
+def test_failed_write_removes_temporary_file(tmp_path, setups, monkeypatch):
+    path = tmp_path / "summary.csv"
+    write_theoretical_summary_csv(path, setups)
+    original = path.read_bytes()
+
+    def fail_writerows(self, rows):
+        raise OSError("Write failed.")
+    
+    monkeypatch.setattr(csv.DictWriter, "writerows", fail_writerows)
+
+    with pytest.raises(OSError, match="Write failed"):
+        write_theoretical_summary_csv(path, setups[:1])
+    
+    assert path.read_bytes() == original
+    assert not list(tmp_path.glob(".beam-summary-*.tmp"))
