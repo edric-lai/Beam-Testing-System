@@ -1,0 +1,3 @@
+setup_id,span_mm,width_mm,height_mm,E_GPa,load_N,load_position_mm
+current_centre_load,400,36.86,6.65,10.0,10,200
+off_centre_example,400,36.86,6.65,10.0,10,150
