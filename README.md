@@ -36,6 +36,16 @@ The installed `beam-testing` command is equivalent to `python -m beam_testing`. 
 - **Output format:** generates one summary row per setup, with units labeled in the column headers
 - **File handling:** creates missing output directories automatically and overwrites existing output files once a write succeeds
 
+### Theoretical Visualization
+
+Generate theoretical analysis results and diagrams:
+
+```powershell
+beam-testing theoretical --plot-dir output/plots
+```
+
+Each beam setup produces a PNG containing shear force, bending moment, deflection, and surface strain diagrams.
+
 ## Testing
 
 Run the automated test suite:

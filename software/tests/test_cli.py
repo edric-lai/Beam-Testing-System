@@ -178,3 +178,97 @@ def test_module_entry_point(tmp_path, input_csv):
     assert result.returncode == 0, result.stderr
     assert "Analyzed 2" in result.stdout
     assert output.exists()
+
+
+def test_theoretical_cli_plots(tmp_path, input_csv, capsys):
+    output = tmp_path / "summary.csv"
+    plot_dir = tmp_path / "plots"
+
+    assert main([
+        "theoretical", "-i", str(input_csv), "-o", str(output),
+        "--plot-dir", str(plot_dir),
+    ]) == 0
+
+    assert output.exists()
+    assert sorted(path.name for path in plot_dir.iterdir()) == [
+        "beam_centre.png", "beam_off_centre.png",
+    ]
+    assert "Saved 2 PNG diagram(s)" in capsys.readouterr().out
+
+
+def test_plot_input_collision(tmp_path, input_csv, capsys):
+    source = tmp_path / "beam_centre.png"
+    source.write_bytes(input_csv.read_bytes())
+    output = tmp_path / "summary.csv"
+
+    assert main([
+        "theoretical", "-i", str(source), "-o", str(output),
+        "--plot-dir", str(tmp_path),
+    ]) == 1
+
+    assert "Input CSV and plot paths must be different" in capsys.readouterr().err
+    assert source.read_bytes() == input_csv.read_bytes()
+    assert not output.exists()
+
+
+def test_plot_output_collision(tmp_path, input_csv, capsys):
+    output = tmp_path / "beam_centre.png"
+    output.write_bytes(b"existing")
+
+    assert main([
+        "theoretical", "-i", str(input_csv), "-o", str(output),
+        "--plot-dir", str(tmp_path),
+    ]) == 1
+
+    assert "Output CSV and plot paths must be different" in capsys.readouterr().err
+    assert output.read_bytes() == b"existing"
+
+
+def test_plot_directory_collision(tmp_path, input_csv, capsys):
+    output = tmp_path / "summary.csv"
+
+    assert main([
+        "theoretical", "-i", str(input_csv), "-o", str(output),
+        "--plot-dir", str(output / "plots"),
+    ]) == 1
+
+    assert "parent of the plot directory" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_plotting_dependency_is_optional(tmp_path, input_csv, monkeypatch, capsys):
+    import builtins
+
+    original_import = builtins.__import__
+
+    def mock_import(name, *args, **kwargs):
+        if name == "visualization.theoretical":
+            raise ModuleNotFoundError("No module named 'matplotlib'", name="matplotlib")
+        return original_import(name, *args, **kwargs)
+    
+    monkeypatch.setattr(builtins, "__import__", mock_import)
+
+    output = tmp_path / "summary.csv"
+    args = ["theoretical", "-i", str(input_csv), "-o", str(output)]
+    assert main(args) == 0
+    assert output.exists()
+    output.unlink()
+
+    assert main(args + ["--plot-dir", str(tmp_path / "plots")]) == 1
+    assert "Plotting requires Matplotlib" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_plot_directory_is_file(tmp_path, input_csv, capsys):
+    plot_dir = tmp_path / "plots"
+    plot_dir.write_bytes(b"existing file")
+    output = tmp_path / "summary.csv"
+
+    assert main([
+        "theoretical", "-i", str(input_csv), "-o", str(output),
+        "--plot-dir", str(plot_dir),
+    ]) == 1
+    
+    assert "Plot directory is not a directory" in capsys.readouterr().err
+    assert plot_dir.read_bytes() == b"existing file"
+    assert not output.exists()
